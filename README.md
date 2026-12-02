@@ -92,6 +92,17 @@ Supported `conversion_method` values and their required variable keys:
 
 The 1h/6h/12h precipitation and weather symbol methods measure their windows in hours using the file's actual output interval (a 6h window is 2 steps in a 3-hourly file), and fail if the interval doesn't divide the window evenly.
 
+### Periods over point-in-time readings
+
+Readings taken at a single moment, such as temperature or wind, can be turned into a value over a period by setting `period_hours` and `period_reduce`. At every output step the result combines the readings over the `period_hours` ending at that step. Both end readings are included, so on 3-hourly data a 6h value at 09 UTC uses the 03, 06 and 09 readings. That gives a 6-hour value every 3 hours, with neighbouring periods overlapping. Times are left as they are in the file (UTC). The first steps are dropped, because their period would start before the file does.
+
+| Parameter kind | `period_reduce` | Result |
+|---|---|---|
+| Readings at a point in time (`null`, `vector_to_speed`, `select_level`, …) | `max` or `min` | Largest or smallest of the period's readings |
+| `vector_to_direction_from` / `_to` | *(not supported)* | Leave `period_hours` unset. Averaging bearings breaks at the 359°/1° wrap, so directions stay instant readings |
+
+Precipitation amounts already work this way: `precipitation_amount_6h*` gives the 6h total ending at every step.
+
 ## Setup
 
 Requires Python 3.13+. Dependencies are managed with [uv](https://github.com/astral-sh/uv):

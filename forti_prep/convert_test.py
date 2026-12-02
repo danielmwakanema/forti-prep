@@ -453,6 +453,89 @@ def _var(netcdf_name: str, units: str, **kw) -> config.SimpleParameterConfigurat
     return config.SimpleParameterConfiguration(netcdf_name=netcdf_name, units=units, **kw)
 
 
+class TestRollingSixHourPeriods(unittest.TestCase):
+    """A 6h value at every 3-hourly step, covering the 6h ending there, both ends included."""
+
+    def _t2_ds(self, t2: np.ndarray, **kw) -> xr.Dataset:
+        return _three_hourly_from_midnight(len(t2), T2=(["time"], t2, {"units": "celsius"}), **kw)
+
+    def _cfg(self, name: str, reduce: str) -> config.ParameterConfiguration:
+        return config.ParameterConfiguration(
+            conversion_method=None,
+            period_hours=6,
+            period_reduce=reduce,
+            variables={name: _var("T2", "celsius")},
+        )
+
+    def test_max_and_min_include_both_end_readings(self):
+        ds = self._t2_ds(np.array([30, 20, 25, 18, 22], dtype=np.float64))
+
+        high = convert.transform("hi", ds, self._cfg("hi", "max"))
+        low = convert.transform("lo", ds, self._cfg("lo", "min"))
+
+        # 06: {30, 20, 25}; 09: {20, 25, 18}; 12: {25, 18, 22}.
+        np.testing.assert_allclose(high.values, [30, 25, 25])
+        np.testing.assert_allclose(low.values, [20, 18, 18])
+
+    def test_periods_are_not_tied_to_utc_midnight(self):
+        # A run starting at 03 UTC gets its first 6h value at 09 UTC.
+        ds = _three_hourly_from_midnight(
+            5, start="2024-02-20T03", T2=(["time"], np.arange(5.0), {"units": "celsius"})
+        )
+
+        result = convert.transform("t", ds, self._cfg("t", "max"))
+
+        np.testing.assert_allclose(result.values, [2, 3, 4])
+        np.testing.assert_array_equal(result.times, ds.time.values[2:])
+
+    def test_too_short_for_one_period_gives_no_values(self):
+        ds = self._t2_ds(np.array([1.0, 2.0]))
+
+        result = convert.transform("t", ds, self._cfg("t", "max"))
+
+        self.assertEqual(0, len(result.times))
+        self.assertEqual(0, len(result.values))
+
+    def test_wind_direction_rejects_periods(self):
+        ds = _three_hourly_from_midnight(
+            3, U=(["time"], np.ones(3), {"units": "m/s"}), V=(["time"], np.ones(3), {"units": "m/s"})
+        )
+        for method in ("vector_to_direction_from", "vector_to_direction_to"):
+            cfg = config.ParameterConfiguration(
+                conversion_method=method,
+                period_hours=6,
+                period_reduce="max",
+                variables={"x": _var("U", "m/s"), "y": _var("V", "m/s")},
+            )
+            with self.subTest(method=method), self.assertRaises(ValueError):
+                convert.transform("d", ds, cfg)
+
+    def test_period_applies_after_level_selection(self):
+        smois = np.array([[0.1, 0.9], [0.2, 0.9], [0.3, 0.9]])
+        ds = _three_hourly_from_midnight(3, SMOIS=(["time", "layer"], smois, {"units": "1"}))
+        cfg = config.ParameterConfiguration(
+            conversion_method="select_level",
+            dim="layer",
+            index=0,
+            period_hours=6,
+            period_reduce="max",
+            variables={"soil_moisture": _var("SMOIS", "%")},
+        )
+
+        result = convert.transform("soil_moisture", ds, cfg)
+
+        # Max of the selected layer (10, 20, 30 %), not of the other layer's 90 %.
+        np.testing.assert_allclose(result.values, [30.0])
+
+    def test_config_rejects_reduce_without_period_hours(self):
+        with self.assertRaises(ValueError):
+            config.ParameterConfiguration(conversion_method=None, period_reduce="max", variables={})
+
+    def test_config_rejects_non_positive_period(self):
+        with self.assertRaises(ValueError):
+            config.ParameterConfiguration(conversion_method=None, period_hours=0, variables={})
+
+
 class TestWindDirection(unittest.TestCase):
     # (u, v) -> (blowing towards, coming from), in compass degrees.
     CASES = [

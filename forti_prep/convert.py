@@ -102,6 +102,10 @@ def _grid_rotation_angles(ds: xr.Dataset) -> np.ndarray | float:
 def _direction(
     name: str, ds: xr.Dataset, cfg: config.ParameterConfiguration, offset: float
 ) -> Data:
+    if cfg.period_hours is not None:
+        # Averaging bearings breaks at the 359/1 degree wrap, so directions
+        # stay instant readings; consumers combine them as they need.
+        raise ValueError("wind direction can't be combined over periods; leave period_hours unset")
     x = read_values("", ds, cfg.variables["x"])
     y = read_values("", ds, cfg.variables["y"])
 
@@ -374,8 +378,41 @@ _conversions: typing.Dict[str, _conversion_function] = {
 }
 
 
+_reducers: typing.Dict[str, typing.Callable[..., np.ndarray]] = {
+    "max": np.max,
+    "min": np.min,
+}
+
+
+def _reduce_periods(
+    name: str, data: Data, hours: int, reduce: typing.Callable[..., np.ndarray]
+) -> Data:
+    """At every step, combine the readings over the `hours` ending at that step.
+
+    Both end readings are included: on 3-hourly data a 6h value at 09 UTC
+    uses 03, 06 and 09, so neighbouring periods overlap. The first steps,
+    whose period would start before the file does, are dropped.
+    """
+    k = _steps_per(data.times, hours)
+    n = len(data.values)
+    if n <= k:
+        values = np.empty((0,) + data.values.shape[1:], data.values.dtype)
+    else:
+        windows = np.stack([data.values[j : n - k + j] for j in range(k + 1)])
+        values = reduce(windows, axis=0)
+    return Data(name=name, values=values, times=data.times[k:], units=data.units)
+
+
+def _apply_period(name: str, data: Data, cfg: config.ParameterConfiguration) -> Data:
+    if cfg.period_reduce is None:
+        return data
+    assert cfg.period_hours is not None
+    return _reduce_periods(name, data, cfg.period_hours, _reducers[cfg.period_reduce])
+
+
 def transform(name: str, ds: xr.Dataset, cfg: config.ParameterConfiguration) -> Data:
     if cfg.conversion_method is None:
-        return read_values(name, ds, cfg.variables[name])
-    func = _conversions[cfg.conversion_method]
-    return func(name, ds, cfg)
+        data = read_values(name, ds, cfg.variables[name])
+    else:
+        data = _conversions[cfg.conversion_method](name, ds, cfg)
+    return _apply_period(name, data, cfg)
