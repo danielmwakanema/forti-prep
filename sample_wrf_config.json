@@ -60,25 +60,7 @@
     "weather_symbol_6h": {
       "conversion_method": "weather_symbol_6h_from_components",
       "timezone": "Africa/Dar_es_Salaam",
-      "variables": {
-        "convective_precipitation": {
-          "netcdf_name": "RAINC",
-          "units": "mm"
-        },
-        "grid_scale_precipitation": {
-          "netcdf_name": "RAINNC",
-          "units": "mm"
-        },
-        "total_cloud_cover": {
-          "netcdf_name": "CLDFRAC2D",
-          "units": "%",
-          "source_units": "1"
-        }
-      }
-    },
-    "weather_symbol_12h": {
-      "conversion_method": "weather_symbol_12h_from_components",
-      "timezone": "Africa/Dar_es_Salaam",
+      "period_hours": 6,
       "variables": {
         "convective_precipitation": {
           "netcdf_name": "RAINC",

@@ -102,7 +102,7 @@ Readings taken at a single moment, such as temperature or wind, can be turned in
 | `vector_to_direction_from` / `_to` | *(not supported)* | Leave `period_hours` unset. Averaging bearings breaks at the 359°/1° wrap, so directions stay instant readings |
 | `weather_symbol_6h*` / `_12h*` | *(leave unset)* | Setting `period_hours` makes the cloud cover average include both end readings, matching the other parameters |
 
-Precipitation amounts already work this way: `precipitation_amount_6h*` gives the 6h total ending at every step.
+Precipitation amounts already work this way: `precipitation_amount_6h*` gives the 6h total ending at every step. [sample_wrf_config.json](sample_wrf_config.json) uses 6h periods only for its 6h products (max/min temperature, precipitation, weather symbol). Its other parameters are left as instant readings, because the app combines them into day parts.
 
 ## Setup
 
