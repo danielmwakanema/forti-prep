@@ -1,6 +1,6 @@
-from typing import Dict, Optional
+from typing import Dict, Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class SimpleParameterConfiguration(BaseModel):
@@ -45,6 +45,21 @@ class ParameterConfiguration(BaseModel):
     index: int = 0
     hours: Optional[int] = None
     timezone: Optional[str] = None
+    # Rolling period over point-in-time readings: at every output step, the
+    # `period_hours` ending at that step, both end readings included (6h on
+    # 3-hourly data: the value at 09 UTC uses the 03, 06 and 09 readings).
+    period_hours: Optional[int] = None
+    # How to combine a period's readings. Leave unset for methods that already
+    # produce a per-period value (precipitation amounts, weather symbols).
+    period_reduce: Optional[Literal["max", "min"]] = None
+
+    @model_validator(mode="after")
+    def _check_period(self) -> "ParameterConfiguration":
+        if self.period_reduce is not None and self.period_hours is None:
+            raise ValueError("period_reduce requires period_hours")
+        if self.period_hours is not None and self.period_hours <= 0:
+            raise ValueError("period_hours must be positive")
+        return self
 
 
 class Configuration(BaseModel):

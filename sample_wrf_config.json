@@ -36,21 +36,23 @@
       }
     },
     "air_temperature_2m_max6h": {
-      "conversion_method": "max_over_window",
-      "hours": 6,
+      "conversion_method": null,
+      "period_hours": 6,
+      "period_reduce": "max",
       "variables": {
         "air_temperature_2m_max6h": {
-          "netcdf_name": "T02_MAX",
+          "netcdf_name": "T2",
           "units": "celsius"
         }
       }
     },
     "air_temperature_2m_min6h": {
-      "conversion_method": "min_over_window",
-      "hours": 6,
+      "conversion_method": null,
+      "period_hours": 6,
+      "period_reduce": "min",
       "variables": {
         "air_temperature_2m_min6h": {
-          "netcdf_name": "T02_MIN",
+          "netcdf_name": "T2",
           "units": "celsius"
         }
       }
@@ -58,25 +60,7 @@
     "weather_symbol_6h": {
       "conversion_method": "weather_symbol_6h_from_components",
       "timezone": "Africa/Dar_es_Salaam",
-      "variables": {
-        "convective_precipitation": {
-          "netcdf_name": "RAINC",
-          "units": "mm"
-        },
-        "grid_scale_precipitation": {
-          "netcdf_name": "RAINNC",
-          "units": "mm"
-        },
-        "total_cloud_cover": {
-          "netcdf_name": "CLDFRAC2D",
-          "units": "%",
-          "source_units": "1"
-        }
-      }
-    },
-    "weather_symbol_12h": {
-      "conversion_method": "weather_symbol_12h_from_components",
-      "timezone": "Africa/Dar_es_Salaam",
+      "period_hours": 6,
       "variables": {
         "convective_precipitation": {
           "netcdf_name": "RAINC",
@@ -119,23 +103,67 @@
         }
       }
     },
-    "soil_moisture": {
+    "soil_moisture_0_10cm": {
       "conversion_method": "select_level",
       "dim": "soil_layers_stag",
       "index": 0,
       "variables": {
-        "soil_moisture": {
+        "soil_moisture_0_10cm": {
           "netcdf_name": "SMOIS",
           "units": "%"
         }
       }
     },
-    "soil_temperature": {
+    "soil_moisture_10_40cm": {
+      "conversion_method": "select_level",
+      "dim": "soil_layers_stag",
+      "index": 1,
+      "variables": {
+        "soil_moisture_10_40cm": {
+          "netcdf_name": "SMOIS",
+          "units": "%"
+        }
+      }
+    },
+    "soil_moisture_40_100cm": {
+      "conversion_method": "select_level",
+      "dim": "soil_layers_stag",
+      "index": 2,
+      "variables": {
+        "soil_moisture_40_100cm": {
+          "netcdf_name": "SMOIS",
+          "units": "%"
+        }
+      }
+    },
+    "soil_temperature_0_10cm": {
       "conversion_method": "select_level",
       "dim": "soil_layers_stag",
       "index": 0,
       "variables": {
-        "soil_temperature": {
+        "soil_temperature_0_10cm": {
+          "netcdf_name": "TSLB",
+          "units": "celsius"
+        }
+      }
+    },
+    "soil_temperature_10_40cm": {
+      "conversion_method": "select_level",
+      "dim": "soil_layers_stag",
+      "index": 1,
+      "variables": {
+        "soil_temperature_10_40cm": {
+          "netcdf_name": "TSLB",
+          "units": "celsius"
+        }
+      }
+    },
+    "soil_temperature_40_100cm": {
+      "conversion_method": "select_level",
+      "dim": "soil_layers_stag",
+      "index": 2,
+      "variables": {
+        "soil_temperature_40_100cm": {
           "netcdf_name": "TSLB",
           "units": "celsius"
         }

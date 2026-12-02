@@ -14,6 +14,8 @@ DEFAULT_TZ: dt.tzinfo = dt.timezone(dt.timedelta(hours=2))
 
 # `steps` is how many consecutive samples span the window (6h -> 6 for hourly
 # data, 2 for 3-hourly data); the window's real duration stays 6/12 hours.
+# `cloud_steps` overrides how many readings the cloud cover is averaged over
+# (e.g. steps + 1 when a period includes both of its end readings).
 def get_weather_symbol_1h(
     accumulated_precipitation: Data,
     cloud_cover_in_percent: Data,
@@ -44,13 +46,16 @@ def get_weather_symbol_6h(
     cloud_cover_in_percent: Data,
     fog_in_percent: Optional[Data] = None,
     steps: int = 6,
+    cloud_steps: Optional[int] = None,
     tz: dt.tzinfo = DEFAULT_TZ,
     # thunder: Optional[Data] = None,
 ) -> Data:
     # TODO: Support thunder
 
     droplets = _get_droplets_6h(accumulated_precipitation, steps)
-    clouds = _get_cloud_cover_code(cloud_cover_in_percent, time_resolution=steps)
+    clouds = _get_cloud_cover_code(
+        cloud_cover_in_percent, time_resolution=cloud_steps or steps
+    )
     if fog_in_percent is not None:
         fog = _get_fog_code(fog_in_percent, hours=steps)  # type: ignore
     else:
@@ -67,13 +72,16 @@ def get_weather_symbol_12h(
     cloud_cover_in_percent: Data,
     fog_in_percent: Optional[Data] = None,
     steps: int = 12,
+    cloud_steps: Optional[int] = None,
     tz: dt.tzinfo = DEFAULT_TZ,
     # thunder: Optional[Data] = None,
 ) -> Data:
     # TODO: Support thunder
 
     droplets = _get_droplets_12h(accumulated_precipitation, steps)
-    clouds = _get_cloud_cover_code(cloud_cover_in_percent, time_resolution=steps)
+    clouds = _get_cloud_cover_code(
+        cloud_cover_in_percent, time_resolution=cloud_steps or steps
+    )
     if fog_in_percent is not None:
         fog = _get_fog_code(fog_in_percent, hours=steps)  # type: ignore
     else:

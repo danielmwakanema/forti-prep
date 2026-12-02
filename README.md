@@ -87,10 +87,22 @@ Supported `conversion_method` values and their required variable keys:
 | `weather_symbol_1h_from_components` / `weather_symbol_6h_from_components` / `weather_symbol_12h_from_components` | `total_cloud_cover` plus any number of precipitation keys | Like `weather_symbol_*`, but every variable other than `total_cloud_cover` is a precipitation component summed into the total |
 | `sum` | *(any number of keys)* | Adds together several variables sharing one unit, e.g. WRF's `RAINC` + `RAINNC` |
 | `max_over_dim` | *(single key)* | Reduces one variable to 2D by taking its maximum over the dimension named in `dim`, e.g. WRF's per-level `CLDFRA` |
-| `select_level` | *(single key)* | Reduces one variable to 2D by picking `index` along the dimension named in `dim`, e.g. WRF's topmost soil layer in `SMOIS`/`TSLB` |
+| `select_level` | *(single key)* | Reduces one variable to 2D by picking `index` along the dimension named in `dim`, e.g. one soil layer of WRF's `SMOIS`/`TSLB` (index 0 is the top, 0–10 cm) |
 | `max_over_window` / `min_over_window` | *(single key)* | Largest / smallest value over the last `hours` hours, e.g. a 6h max of WRF's per-interval `T02_MAX`. The first `hours` worth of steps are dropped since they have no full window |
 
 The 1h/6h/12h precipitation and weather symbol methods measure their windows in hours using the file's actual output interval (a 6h window is 2 steps in a 3-hourly file), and fail if the interval doesn't divide the window evenly.
+
+### Periods over point-in-time readings
+
+Readings taken at a single moment, such as temperature or wind, can be turned into a value over a period by setting `period_hours` and `period_reduce`. At every output step the result combines the readings over the `period_hours` ending at that step. Both end readings are included, so on 3-hourly data a 6h value at 09 UTC uses the 03, 06 and 09 readings. That gives a 6-hour value every 3 hours, with neighbouring periods overlapping. Times are left as they are in the file (UTC). The first steps are dropped, because their period would start before the file does.
+
+| Parameter kind | `period_reduce` | Result |
+|---|---|---|
+| Readings at a point in time (`null`, `vector_to_speed`, `select_level`, …) | `max` or `min` | Largest or smallest of the period's readings |
+| `vector_to_direction_from` / `_to` | *(not supported)* | Leave `period_hours` unset. Averaging bearings breaks at the 359°/1° wrap, so directions stay instant readings |
+| `weather_symbol_6h*` / `_12h*` | *(leave unset)* | Setting `period_hours` makes the cloud cover average include both end readings, matching the other parameters |
+
+Precipitation amounts already work this way: `precipitation_amount_6h*` gives the 6h total ending at every step. [sample_wrf_config.json](sample_wrf_config.json) uses 6h periods only for its 6h products (max/min temperature, precipitation, weather symbol). Its other parameters are left as instant readings, because the app combines them into day parts.
 
 ## Setup
 
