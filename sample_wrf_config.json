@@ -103,23 +103,67 @@
         }
       }
     },
-    "soil_moisture": {
+    "soil_moisture_0_10cm": {
       "conversion_method": "select_level",
       "dim": "soil_layers_stag",
       "index": 0,
       "variables": {
-        "soil_moisture": {
+        "soil_moisture_0_10cm": {
           "netcdf_name": "SMOIS",
           "units": "%"
         }
       }
     },
-    "soil_temperature": {
+    "soil_moisture_10_40cm": {
+      "conversion_method": "select_level",
+      "dim": "soil_layers_stag",
+      "index": 1,
+      "variables": {
+        "soil_moisture_10_40cm": {
+          "netcdf_name": "SMOIS",
+          "units": "%"
+        }
+      }
+    },
+    "soil_moisture_40_100cm": {
+      "conversion_method": "select_level",
+      "dim": "soil_layers_stag",
+      "index": 2,
+      "variables": {
+        "soil_moisture_40_100cm": {
+          "netcdf_name": "SMOIS",
+          "units": "%"
+        }
+      }
+    },
+    "soil_temperature_0_10cm": {
       "conversion_method": "select_level",
       "dim": "soil_layers_stag",
       "index": 0,
       "variables": {
-        "soil_temperature": {
+        "soil_temperature_0_10cm": {
+          "netcdf_name": "TSLB",
+          "units": "celsius"
+        }
+      }
+    },
+    "soil_temperature_10_40cm": {
+      "conversion_method": "select_level",
+      "dim": "soil_layers_stag",
+      "index": 1,
+      "variables": {
+        "soil_temperature_10_40cm": {
+          "netcdf_name": "TSLB",
+          "units": "celsius"
+        }
+      }
+    },
+    "soil_temperature_40_100cm": {
+      "conversion_method": "select_level",
+      "dim": "soil_layers_stag",
+      "index": 2,
+      "variables": {
+        "soil_temperature_40_100cm": {
           "netcdf_name": "TSLB",
           "units": "celsius"
         }

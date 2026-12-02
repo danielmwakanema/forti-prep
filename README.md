@@ -87,7 +87,7 @@ Supported `conversion_method` values and their required variable keys:
 | `weather_symbol_1h_from_components` / `weather_symbol_6h_from_components` / `weather_symbol_12h_from_components` | `total_cloud_cover` plus any number of precipitation keys | Like `weather_symbol_*`, but every variable other than `total_cloud_cover` is a precipitation component summed into the total |
 | `sum` | *(any number of keys)* | Adds together several variables sharing one unit, e.g. WRF's `RAINC` + `RAINNC` |
 | `max_over_dim` | *(single key)* | Reduces one variable to 2D by taking its maximum over the dimension named in `dim`, e.g. WRF's per-level `CLDFRA` |
-| `select_level` | *(single key)* | Reduces one variable to 2D by picking `index` along the dimension named in `dim`, e.g. WRF's topmost soil layer in `SMOIS`/`TSLB` |
+| `select_level` | *(single key)* | Reduces one variable to 2D by picking `index` along the dimension named in `dim`, e.g. one soil layer of WRF's `SMOIS`/`TSLB` (index 0 is the top, 0–10 cm) |
 | `max_over_window` / `min_over_window` | *(single key)* | Largest / smallest value over the last `hours` hours, e.g. a 6h max of WRF's per-interval `T02_MAX`. The first `hours` worth of steps are dropped since they have no full window |
 
 The 1h/6h/12h precipitation and weather symbol methods measure their windows in hours using the file's actual output interval (a 6h window is 2 steps in a 3-hourly file), and fail if the interval doesn't divide the window evenly.
