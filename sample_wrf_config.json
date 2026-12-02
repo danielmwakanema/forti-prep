@@ -36,21 +36,23 @@
       }
     },
     "air_temperature_2m_max6h": {
-      "conversion_method": "max_over_window",
-      "hours": 6,
+      "conversion_method": null,
+      "period_hours": 6,
+      "period_reduce": "max",
       "variables": {
         "air_temperature_2m_max6h": {
-          "netcdf_name": "T02_MAX",
+          "netcdf_name": "T2",
           "units": "celsius"
         }
       }
     },
     "air_temperature_2m_min6h": {
-      "conversion_method": "min_over_window",
-      "hours": 6,
+      "conversion_method": null,
+      "period_hours": 6,
+      "period_reduce": "min",
       "variables": {
         "air_temperature_2m_min6h": {
-          "netcdf_name": "T02_MIN",
+          "netcdf_name": "T2",
           "units": "celsius"
         }
       }
