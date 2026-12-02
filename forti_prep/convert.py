@@ -212,12 +212,19 @@ def _symbol(
     steps = _steps_per(ds.time.values, hours)
     cloud = read_values("", ds, cfg.variables["total_cloud_cover"])
     tz = _symbol_tz(cfg)
+    # With period_hours set, a period includes both end readings, so its
+    # cloud mean spans one more reading than the default window does.
+    cloud_steps = steps + 1 if cfg.period_hours is not None else steps
     if hours == 1:
         symbol = weather_symbol.get_weather_symbol_1h(precip, cloud, tz=tz)
     elif hours == 6:
-        symbol = weather_symbol.get_weather_symbol_6h(precip, cloud, steps=steps, tz=tz)
+        symbol = weather_symbol.get_weather_symbol_6h(
+            precip, cloud, steps=steps, cloud_steps=cloud_steps, tz=tz
+        )
     else:
-        symbol = weather_symbol.get_weather_symbol_12h(precip, cloud, steps=steps, tz=tz)
+        symbol = weather_symbol.get_weather_symbol_12h(
+            precip, cloud, steps=steps, cloud_steps=cloud_steps, tz=tz
+        )
     symbol.name = name
     return symbol
 

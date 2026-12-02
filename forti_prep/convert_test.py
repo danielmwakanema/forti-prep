@@ -527,6 +527,33 @@ class TestRollingSixHourPeriods(unittest.TestCase):
         # Max of the selected layer (10, 20, 30 %), not of the other layer's 90 %.
         np.testing.assert_allclose(result.values, [30.0])
 
+    def test_symbol_cloud_mean_uses_all_three_readings(self):
+        # Cloud 60, 0, 0 %: the 3-reading mean (20 %) is "fair", while the
+        # default 2-reading mean (0 %) would be "clear sky".
+        ds = _three_hourly_from_midnight(
+            3,
+            RAINC=(["time"], np.zeros(3), {"units": "mm"}),
+            RAINNC=(["time"], np.zeros(3), {"units": "mm"}),
+            CLD=(["time"], np.array([0.6, 0.0, 0.0]), {"units": "1"}),
+        )
+        cfg = config.ParameterConfiguration(
+            conversion_method="weather_symbol_6h_from_components",
+            timezone="Africa/Dar_es_Salaam",
+            period_hours=6,
+            variables={
+                "convective_precipitation": _var("RAINC", "mm"),
+                "grid_scale_precipitation": _var("RAINNC", "mm"),
+                "total_cloud_cover": _var("CLD", "%"),
+            },
+        )
+
+        result = convert.transform("weather_symbol_6h", ds, cfg)
+
+        from forti_prep import weather_symbol
+
+        np.testing.assert_array_equal(result.values, [weather_symbol.fair])
+        np.testing.assert_array_equal(result.times, ds.time.values[[2]])
+
     def test_config_rejects_reduce_without_period_hours(self):
         with self.assertRaises(ValueError):
             config.ParameterConfiguration(conversion_method=None, period_reduce="max", variables={})

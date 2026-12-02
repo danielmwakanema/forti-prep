@@ -100,6 +100,7 @@ Readings taken at a single moment, such as temperature or wind, can be turned in
 |---|---|---|
 | Readings at a point in time (`null`, `vector_to_speed`, `select_level`, …) | `max` or `min` | Largest or smallest of the period's readings |
 | `vector_to_direction_from` / `_to` | *(not supported)* | Leave `period_hours` unset. Averaging bearings breaks at the 359°/1° wrap, so directions stay instant readings |
+| `weather_symbol_6h*` / `_12h*` | *(leave unset)* | Setting `period_hours` makes the cloud cover average include both end readings, matching the other parameters |
 
 Precipitation amounts already work this way: `precipitation_amount_6h*` gives the 6h total ending at every step.
 
