@@ -1,4 +1,5 @@
 import unittest
+import unittest.mock
 
 import numpy as np
 import xarray as xr
@@ -440,3 +441,47 @@ class TestSelectLevel(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+
+def _three_hourly_from_midnight(n: int, start: str = "2024-02-20T00", **data_vars) -> xr.Dataset:
+    times = np.datetime64(start) + np.arange(n) * np.timedelta64(3, "h")
+    return xr.Dataset(data_vars=data_vars, coords={"time": times})
+
+
+def _var(netcdf_name: str, units: str, **kw) -> config.SimpleParameterConfiguration:
+    return config.SimpleParameterConfiguration(netcdf_name=netcdf_name, units=units, **kw)
+
+
+class TestWindDirection(unittest.TestCase):
+    # (u, v) -> (blowing towards, coming from), in compass degrees.
+    CASES = [
+        ((0.0, 1.0), (0, 180)),  # southerly: blows north
+        ((1.0, 0.0), (90, 270)),  # westerly: blows east
+        ((0.0, -1.0), (180, 0)),  # northerly: blows south
+        ((-1.0, 0.0), (270, 90)),  # easterly: blows west
+        ((-3.7, 1.8), (295.9, 115.9)),  # Dar es Salaam, 2026-09-21 run: ESE monsoon
+    ]
+
+    def _run(self, method: str, u: float, v: float) -> float:
+        ds = _three_hourly_from_midnight(
+            1, U=(["time"], np.array([u]), {"units": "m/s"}), V=(["time"], np.array([v]), {"units": "m/s"})
+        )
+        cfg = config.ParameterConfiguration(
+            conversion_method=method, variables={"x": _var("U", "m/s"), "y": _var("V", "m/s")}
+        )
+        return float(convert.transform("d", ds, cfg).values[0])
+
+    def test_compass_convention(self):
+        for (u, v), (to, frm) in self.CASES:
+            with self.subTest(u=u, v=v):
+                self.assertAlmostEqual(to, self._run("vector_to_direction_to", u, v), places=1)
+                self.assertAlmostEqual(frm, self._run("vector_to_direction_from", u, v), places=1)
+
+    def test_grid_rotation_is_removed(self):
+        # True north lies 10 degrees clockwise of the grid's y-axis, so a wind
+        # along that grid bearing blows due north.
+        u, v = np.sin(np.radians(10)), np.cos(np.radians(10))
+        with unittest.mock.patch.object(convert, "_grid_rotation_angles", return_value=np.radians(10)):
+            to = self._run("vector_to_direction_to", u, v)
+        self.assertAlmostEqual(0.0, min(to, 360 - to), places=6)

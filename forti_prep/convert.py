@@ -62,9 +62,11 @@ def speed(name: str, ds: xr.Dataset, cfg: config.ParameterConfiguration) -> Data
 def from_direction(
     name: str, ds: xr.Dataset, cfg: config.ParameterConfiguration
 ) -> Data:
-    ret = to_direction(name, ds, cfg)
-    ret.values = (ret.values + 180) % 360
-    return ret
+    return _direction(name, ds, cfg, offset=180)
+
+
+def to_direction(name: str, ds: xr.Dataset, cfg: config.ParameterConfiguration) -> Data:
+    return _direction(name, ds, cfg, offset=0)
 
 
 def _grid_rotation_angles(ds: xr.Dataset) -> np.ndarray | float:
@@ -97,19 +99,21 @@ def _grid_rotation_angles(ds: xr.Dataset) -> np.ndarray | float:
     return np.arctan2(dx, dy)
 
 
-def to_direction(name: str, ds: xr.Dataset, cfg: config.ParameterConfiguration) -> Data:
+def _direction(
+    name: str, ds: xr.Dataset, cfg: config.ParameterConfiguration, offset: float
+) -> Data:
     x = read_values("", ds, cfg.variables["x"])
     y = read_values("", ds, cfg.variables["y"])
 
     alpha = _grid_rotation_angles(ds)  # shape (ny, nx) or scalar 0.0
 
-    values = np.degrees(np.arctan2(y.values, x.values) + alpha)
-    return Data(
-        name=name,
-        values=values % 360,  # force to be in range [0..360)
-        times=ds.time.values,
-        units="degrees",
-    )
+    # Compass bearing the wind blows towards, clockwise from north: atan2(x, y),
+    # not the math angle atan2(y, x), which runs anticlockwise from east. The
+    # bearing is relative to the grid's y-axis; true north lies `alpha`
+    # clockwise of that axis, so subtract it to get a true bearing. `offset`
+    # 180 turns "blowing towards" into "coming from".
+    values = (np.degrees(np.arctan2(x.values, y.values) - alpha) + offset) % 360
+    return Data(name=name, values=values, times=x.times, units="degrees")
 
 
 def _accumulation_over(name: str, ds: xr.Dataset, acc: Data, hours: int) -> Data:
